@@ -10,6 +10,9 @@ The web testbed is a lightweight Flask UI that lets you explore compiler interna
 
 Open the UI at `http://127.0.0.1:5000`.
 
+The launcher can be run from any directory. Set `HOST`, `PORT`, or `FLASK_DEBUG`
+to override their defaults; `FLASK_BIN` can select a specific Flask executable.
+
 ## What It Does
 
 - Loads sample Hintz programs from `hintzCompiler/tests` and provides a “Random Sample” button.

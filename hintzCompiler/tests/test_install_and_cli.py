@@ -89,6 +89,27 @@ def test_cli_help_groups_main_options_first():
     assert "-o OUT, --out OUT" in help_text
 
 
+def test_cli_cfg_dump_uses_dot_extension(tmp_path):
+    source = tmp_path / "simple.hz"
+    _write_simple_program(source)
+    env = os.environ.copy()
+    env["PYTHONPATH"] = str(REPO_ROOT)
+
+    result = subprocess.run(
+        [sys.executable, "-m", "hintzCompiler.compiler", "--dumpCfgs", str(source)],
+        check=False,
+        cwd=str(tmp_path),
+        env=env,
+        text=True,
+        capture_output=True,
+    )
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert (tmp_path / "main.dot").exists()
+    assert (tmp_path / "main.dot.svg").exists()
+    assert not (tmp_path / "main").exists()
+
+
 @pytest.mark.skipif(not _pipeline_ready(), reason="MLIR/LLVM tools not found")
 def test_cli_defaults_to_simple_out_in_cwd(tmp_path):
     source_dir = tmp_path / "source"

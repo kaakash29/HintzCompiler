@@ -36,6 +36,40 @@ def test_check_rejects_missing_native_toolchain(tmp_path):
     assert "hintz-opt" in result.stderr
 
 
+def test_web_launcher_uses_checkout_paths_from_another_directory(tmp_path):
+    fake_flask = tmp_path / "fake-flask"
+    fake_flask.write_text(
+        "#!/usr/bin/env bash\n"
+        "printf '%s\\n' \"$PWD\" \"$FLASK_APP\" \"$FLASK_DEBUG\" \"$*\"\n",
+        encoding="utf-8",
+    )
+    fake_flask.chmod(0o755)
+    env = os.environ.copy()
+    env.update(
+        {
+            "FLASK_BIN": str(fake_flask),
+            "FLASK_DEBUG": "0",
+            "HOST": "127.0.0.2",
+            "PORT": "5051",
+        }
+    )
+
+    result = subprocess.run(
+        [str(ROOT / "hintzCompiler/hintz_web/run.sh")],
+        cwd=tmp_path,
+        env=env,
+        text=True,
+        capture_output=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    lines = result.stdout.splitlines()
+    assert lines[0] == str(ROOT / "hintzCompiler/hintz_web")
+    assert lines[1] == "app.py"
+    assert lines[2] == "0"
+    assert lines[3] == "run --host=127.0.0.2 --port=5051"
+
+
 @pytest.mark.skipif(
     not (ROOT / ".venv/bin/python").exists()
     or not _find_tool("hintz-opt", None, "HINTZ_OPT", _default_hintz_opt_path()),

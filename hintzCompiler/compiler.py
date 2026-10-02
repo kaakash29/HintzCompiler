@@ -201,7 +201,7 @@ def main(): #pragma: no cover
             
             for cfg in cfgs:
                 print(cfg);
-                cfg.to_graphviz(output_path=cfg._fcnName, view=False);
+                cfg.to_graphviz(output_path=f"{cfg._fcnName}.dot", view=False);
 
     except Exception as e:
         import traceback

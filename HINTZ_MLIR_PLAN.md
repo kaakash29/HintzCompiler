@@ -68,9 +68,9 @@ Today, the project still cannot broadly:
 Current checked state in this repo:
 
 - Frontend tests:
-  - `cd /home/aakash/WORK/HintzCompiler`
+  - from the repository root
   - `pytest -q hintzCompiler/tests`
-  - Current result: `97 passed`
+  - Current result: `107 passed`
 - Focused pipeline/install tests:
   - `pytest -q hintzCompiler/tests/test_mlir_pipeline.py hintzCompiler/tests/test_install_and_cli.py`
   - Current result: passing when required tools are available

@@ -1,5 +1,6 @@
 # Copyright (c) 2024–2025 Kumar Aakash. Released under the MIT License.
 
+import os
 from types import SimpleNamespace
 
 import hintzCompiler.hintz_web.app as web_app
@@ -66,3 +67,47 @@ def test_mlir_action_renders_output(monkeypatch):
 
     assert response.status_code == 200
     assert b"func.func @main()" in response.data
+
+
+def test_render_dot_uses_checked_argument_vector(monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        web_app.subprocess,
+        "run",
+        lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+
+    web_app._render_dot("input path.dot", "output path.svg")
+
+    assert calls == [
+        ((["dot", "-Tsvg", "input path.dot", "-o", "output path.svg"],), {"check": True})
+    ]
+
+
+def test_cfg_action_uses_app_static_directory_from_another_cwd(monkeypatch, tmp_path):
+    graph_paths = []
+    render_paths = []
+
+    class FakeCfg:
+        def to_graphviz(self, path):
+            graph_paths.append(path)
+
+    fake_cctx = SimpleNamespace(_ast={}, cfgs=[FakeCfg()], bbgs=[])
+    monkeypatch.setattr(web_app, "get_cached_cctx", lambda code: fake_cctx)
+    monkeypatch.setattr(
+        web_app,
+        "_render_dot",
+        lambda dot_path, svg_path: render_paths.append((dot_path, svg_path)),
+    )
+    monkeypatch.chdir(tmp_path)
+
+    response = web_app.app.test_client().post(
+        "/", data={"code": "int main(){ return 0; }", "action": "cfg"}
+    )
+
+    dot_path = os.path.join(web_app.UPLOAD_DIR, "cfg.dot")
+    svg_path = os.path.join(web_app.UPLOAD_DIR, "cfg.svg")
+    assert response.status_code == 200
+    assert os.path.isabs(dot_path)
+    assert graph_paths == [dot_path]
+    assert render_paths == [(dot_path, svg_path)]

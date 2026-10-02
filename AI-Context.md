@@ -14,7 +14,7 @@ This file is a durable handoff context for future Codex sessions so work can con
 - Steps 2–6: partial. Integer constants, addition and scalar local storage lower
   through MLIR to working native executables; broader language support remains.
 
-## Local Build Verification (2026-09-18)
+## Local Build Verification (last repeated 2026-10-02)
 - Updated checkout to remote revision `dbc0086`.
 - LLVM/MLIR 19.1.1 SDK extracted into ignored `tools/llvm/`; Python dependencies
   and editable CLI installed in `.venv/`.
@@ -23,7 +23,7 @@ This file is a durable handoff context for future Codex sessions so work can con
 - `scripts/build-mlir.sh` builds the dialect and creates tool wrappers.
 - `scripts/hintz` selects the local Python environment and tools without activation.
 - `scripts/check.sh` runs all required gates and rejects skipped Python tests.
-- Python suite: 103 passed, including native and installed-CLI integration tests.
+- Python suite: 107 passed, including native and installed-CLI integration tests.
 - Dialect suite: 8 passed; optional MLIR Python-binding test unsupported because
   those bindings are disabled (not required by the native pipeline).
 - `samples/scalar_pipeline.hz` compiles through every stage and exits with 42.
@@ -32,21 +32,21 @@ This file is a durable handoff context for future Codex sessions so work can con
   setup, and runs the same required gates. Dependencies are pinned in `dev/`.
 - Verified setup, repeated setup and all required gates in a separate fresh Git
   clone with no existing venv, SDK or build outputs (2026-09-18). GitHub-hosted CI
-  has been added but has not yet run remotely.
+  runs the same gates.
 - Older machine-specific commands below are historical; use the build guide.
 
 ## Verified Baseline Commands
 - Frontend unit tests:
-  - `cd /home/aakash/WORK/HintzCompiler`
+  - from the repository root
   - `PYTHONPATH=hintzCompiler pytest -q hintzCompiler/tests`
 - Dialect tool build:
-  - `cd /home/aakash/WORK/HintzCompiler/hintz-mlir-dialect/build`
+  - `cd hintz-mlir-dialect/build`
   - `ninja hintz-opt`
 - Dialect visibility:
   - `./bin/hintz-opt --show-dialects < /dev/null`
   - Expected to include: `hintz`
 - Dialect regression tests:
-  - `cd /home/aakash/WORK/HintzCompiler/hintz-mlir-dialect/build`
+  - from `hintz-mlir-dialect/build`
   - `ninja check-standalone`
   - Note: in restricted sandboxes this may need elevated permissions due to Python multiprocessing semaphore behavior in `llvm-lit`.
 
@@ -98,7 +98,7 @@ User has fish aliases configured in `~/.config/fish/config.fish`:
   - only then mark step done in `HINTZ_MLIR_PLAN.md`.
 
 ## Quick Session Restart Checklist
-1. `cd /home/aakash/WORK/HintzCompiler`
+1. Change to the repository root.
 2. Run frontend tests.
 3. Build `hintz-opt`.
 4. Run `hintz-opt --show-dialects`.

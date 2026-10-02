@@ -3,13 +3,14 @@ import os
 import pprint
 import random
 import re
+import subprocess
 import textwrap
 from contextlib import redirect_stdout
 from io import StringIO
 from hintzCompiler.src.dominators import Dominators
 from hintzCompiler.src.ssaConverter import SSAConverter
 from hintzCompiler.compiler import parseAndBuildCompilationContextFromInput
-from flask import Flask, jsonify, render_template, request, send_file
+from flask import Flask, jsonify, render_template, request
 from hintzCompiler.src.ssaDCE import SSAAwareDeadCodeElimination
 from hintzCompiler.src.dominanceFrontier import DominanceFrontiers
 from hintzCompiler.src.hintz_dumper import HintzCfgDumper
@@ -27,7 +28,9 @@ def get_cached_cctx(code: str):
     return cctx_cache[key]
 
 app = Flask(__name__)
-UPLOAD_DIR = "static"
+WEB_DIR = os.path.dirname(os.path.abspath(__file__))
+UPLOAD_DIR = os.path.join(WEB_DIR, "static")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def _extract_code_snippets_from_text(test_text: str):
     snippets = []
@@ -75,10 +78,12 @@ def _rwa_as_text(cctx):
         rwa.dump()
     return buf.getvalue().strip()
 
+def _render_dot(dot_path, svg_path):
+    subprocess.run(["dot", "-Tsvg", dot_path, "-o", svg_path], check=True)
+
 @app.route("/", methods=["GET", "POST"])
 def index():
     ir_output = ""
-    cfg_generated = False
     cfg_generated = False
 
     if request.method == "POST":
@@ -106,7 +111,7 @@ def index():
                 else:
                     cfg = cctx.cfgs[0]
                     cfg.to_graphviz(dot_path)
-                    os.system(f"dot -Tsvg {dot_path} -o {svg_path}")
+                    _render_dot(dot_path, svg_path)
                     cfg_generated = True
 
             elif action == "bbg":
@@ -119,7 +124,7 @@ def index():
                 else:
                     bbg = cctx.bbgs[0]
                     bbg.to_graphviz(dot_path)
-                    os.system(f"dot -Tsvg {dot_path} -o {svg_path}")
+                    _render_dot(dot_path, svg_path)
                     cfg_generated = True
 
             elif action == "dmt":
@@ -133,7 +138,7 @@ def index():
                     bbg = cctx.bbgs[0]
                     dom = Dominators(bbg)
                     dom.to_graphviz(dot_path)
-                    os.system(f"dot -Tsvg {dot_path} -o {svg_path}")
+                    _render_dot(dot_path, svg_path)
                     cfg_generated = True
 
             elif action == "toSSA":
@@ -156,7 +161,7 @@ def index():
                     dot_path = os.path.join(UPLOAD_DIR, "cfg.dot")
                     svg_path = os.path.join(UPLOAD_DIR, "cfg.svg")
                     cfg.to_graphviz(dot_path)
-                    os.system(f"dot -Tsvg {dot_path} -o {svg_path}")
+                    _render_dot(dot_path, svg_path)
                     cfg_generated = True
 
             elif action == "ssaDCE":
@@ -180,7 +185,7 @@ def index():
                     dot_path = os.path.join(UPLOAD_DIR, "cfg.dot")
                     svg_path = os.path.join(UPLOAD_DIR, "cfg.svg")
                     cfg.to_graphviz(dot_path)
-                    os.system(f"dot -Tsvg {dot_path} -o {svg_path}")
+                    _render_dot(dot_path, svg_path)
                     cfg_generated = True
 
         except Exception as e:
@@ -198,7 +203,3 @@ def random_sample():
     if not SAMPLE_PROGRAMS:
         return jsonify({"code": "", "error": "No samples found"}), 404
     return jsonify({"code": random.choice(SAMPLE_PROGRAMS), "count": len(SAMPLE_PROGRAMS)})
-
-@app.route("/static/cfg.svg")
-def serve_svg():
-    return send_file("static/cfg.svg")
