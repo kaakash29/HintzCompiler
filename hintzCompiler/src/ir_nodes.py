@@ -145,6 +145,8 @@ class VarAccess(IRNode):
     name: str
     _var: Optional[Variable] = field(default=None, repr=False)
     _ssaReachingDef : Optional["VarAccess"] = field(default=None, repr=False)
+    # For a phi input, the CFG node whose edge supplies this value.
+    _ssaIncomingPred: Optional["CFGNode"] = field(default=None, repr=False, compare=False, kw_only=True)
 
 @dataclass
 class FieldAccess(IRNode):

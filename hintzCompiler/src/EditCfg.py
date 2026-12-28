@@ -2,7 +2,7 @@
 
 from hintzCompiler.src.cfg import *
 from hintzCompiler.src.ir_nodes import *
-from dataclasses import fields
+from dataclasses import fields, replace
 class EditCfg:
 
     @staticmethod
@@ -32,11 +32,41 @@ class EditCfg:
         if nodeToDelete is None:
             raise RuntimeError("Could not find the node to Delete in the Cfg")
 
+        # Phi inputs identify incoming edges. When an incoming node is removed,
+        # its incoming edges carry the same value to the successor instead.
+        for cfgNode in cfg.nodes:
+            stmt = cfgNode.stmt
+            if not stmt._ssaIsPhi or not isinstance(stmt, Assignment) or not isinstance(stmt.value, FunctionCall):
+                continue
+            phi = stmt.value
+            new_args = []
+            for arg in phi.args:
+                if isinstance(arg, VarAccess) and arg._ssaIncomingPred is nodeToDelete:
+                    for predecessor in nodeToDelete.predecessors:
+                        incoming = replace(arg, _ssaIncomingPred=predecessor)
+                        incoming._parent = phi
+                        new_args.append(incoming)
+                else:
+                    new_args.append(arg)
+            phi.args = new_args
+
         for predNode in nodeToDelete.predecessors:
-            predNode.successors = nodeToDelete.successors
+            rewritten = []
+            for successor in predNode.successors:
+                replacements = nodeToDelete.successors if successor is nodeToDelete else [successor]
+                for replacement in replacements:
+                    if not any(existing is replacement for existing in rewritten):
+                        rewritten.append(replacement)
+            predNode.successors = rewritten
 
         for succNode in nodeToDelete.successors:
-            succNode.predecessors = nodeToDelete.predecessors
+            rewritten = []
+            for predecessor in succNode.predecessors:
+                replacements = nodeToDelete.predecessors if predecessor is nodeToDelete else [predecessor]
+                for replacement in replacements:
+                    if not any(existing is replacement for existing in rewritten):
+                        rewritten.append(replacement)
+            succNode.predecessors = rewritten
         
         cfg.nodes.remove(nodeToDelete)
 

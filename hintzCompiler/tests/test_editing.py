@@ -54,6 +54,31 @@ class TestEditingCFG(unittest.TestCase):
             for predecessor in node.predecessors:
                 self.assertTrue(any(succ is node for succ in predecessor.successors))
 
+    def test_dce_keeps_both_if_edges_when_first_branch_statement_is_dead(self):
+        cfg = Driver("""int main() {
+            int x; int dead;
+            if (1) { dead = 3; x = 42; } else { x = 7; }
+            return x;
+        }""").cfgs[0]
+        branch = next(node for node in cfg.nodes if isinstance(node.stmt, If))
+        self.assertEqual(len(branch.successors), 2)
+        for node in cfg.nodes:
+            for successor in node.successors:
+                self.assertTrue(any(pred is node for pred in successor.predecessors))
+            for predecessor in node.predecessors:
+                self.assertTrue(any(succ is node for succ in predecessor.successors))
+
+    def test_dce_updates_phi_predecessor_when_dead_tail_is_removed(self):
+        cfg = Driver("""int main() {
+            int x; int dead;
+            if (1) { x = 42; dead = 3; } else { x = 7; }
+            return x;
+        }""").cfgs[0]
+        join = next(node for node in cfg.nodes if isinstance(node.stmt, IfJoin))
+        phi = next(node.stmt.value for node in cfg.nodes if node.stmt._ssaIsPhi)
+        self.assertEqual({arg._ssaIncomingPred.id for arg in phi.args},
+                         {node.id for node in join.predecessors})
+
     def test_insert_simple_assignment(self):
         code = """
         int main() {

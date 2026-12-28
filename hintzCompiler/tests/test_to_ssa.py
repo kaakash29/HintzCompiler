@@ -14,6 +14,36 @@ from hintzCompiler.src.dominanceFrontier import DominanceFrontiers
 
 class TestToSSA(unittest.TestCase):
 
+    def test_second_if_branches_read_value_from_first_join(self):
+        cctx = parseAndBuildCompilationContextFromInput("""
+            int main() { int x;
+                if (1) { x = 1; } else { x = 2; }
+                if (0) { x = x + 3; } else { x = x + 4; }
+                return x;
+            }
+        """)
+        bbg = cctx.bbgs[0]
+        SSAConverter(DominanceFrontiers(Dominators(bbg))).doit()
+        cfg = cctx.cfgs[0]
+        reads = [node.stmt.value.left for node in cfg.nodes
+                 if isinstance(node.stmt, Assignment) and isinstance(node.stmt.value, BinaryOp)]
+        self.assertEqual(len(reads), 2)
+        first_definition = reads[0]._ssaReachingDef.rootStmt()
+        self.assertTrue(first_definition._ssaIsPhi)
+        self.assertIs(reads[1]._ssaReachingDef.rootStmt(), first_definition)
+
+    def test_phi_inputs_identify_their_predecessors(self):
+        cctx = parseAndBuildCompilationContextFromInput("""
+            int main() { int x; x = 7; if (1) { x = 42; } return x; }
+        """)
+        bbg = cctx.bbgs[0]
+        SSAConverter(DominanceFrontiers(Dominators(bbg))).doit()
+        cfg = cctx.cfgs[0]
+        phi = next(node.stmt.value for node in cfg.nodes if node.stmt._ssaIsPhi)
+        incoming = {arg._ssaIncomingPred.stmt.__class__.__name__: arg._ssaReachingDef.rootStmt().value.value
+                    for arg in phi.args}
+        self.assertEqual(incoming, {"If": 7, "Assignment": 42})
+
     def cfgToString(self, cfg:ControlFlowGraph) -> str:
         with patch('sys.stdout', new_callable=StringIO) as mock_stdout:
             cfg.dump()

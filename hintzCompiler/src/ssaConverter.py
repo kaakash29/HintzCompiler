@@ -156,8 +156,10 @@ class SSAConverter():
             for read in reads:
                 read.irVarAccessNode._ssaReachingDef = None
 
-        #order to giarantee that defs are seen before uses. 
-        for eachBB in self.dom_fronts.doms.dfs_preorder():
+        # Each dominator-tree child inherits its parent's definitions, but not
+        # those of its siblings. Restore the version stacks after each subtree.
+        def visit(eachBB):
+            pushed = []
             for instId in eachBB.getLinearStmtOrderInBB(cfg):
 
                 #handle reads
@@ -180,6 +182,7 @@ class SSAConverter():
                     versionAccess = VarAccess(version.name, version, None)
                     EditCfg.swapIntoCfg(versionAccess, writeOcc.irVarAccessNode) 
                     var_stacks.insert(origVar, versionAccess)
+                    pushed.append(origVar)
 
             #handle Phis
             for succBB in eachBB.successors:
@@ -199,11 +202,18 @@ class SSAConverter():
                             assert(phiVar is not None)
                             versionStack = var_stacks.get(phiVar)
                             if len(versionStack) > 0:
-                                #we pop the top of the var stack here because a new def is now dominating from the phi
                                 cloneVersionedAccess = replace(versionStack[-1])
+                                cloneVersionedAccess._ssaIncomingPred = cfg.nodes[eachBB.getLinearStmtOrderInBB(cfg)[-1]]
                                 phi = bbEntry.stmt.value
                                 EditCfg.addInputToPhi(cloneVersionedAccess, phi)
-                                cloneVersionedAccess._ssaReachingDef = versionStack.pop()
+                                cloneVersionedAccess._ssaReachingDef = versionStack[-1]
+
+            for child in self.dom_fronts.doms.domTree.get(eachBB, []):
+                visit(child)
+            for var in reversed(pushed):
+                var_stacks.get(var).pop()
+
+        visit(self.dom_fronts.doms.bblist[0])
 
     def collectDefsOfVarV(self, v:Variable, cfg:ControlFlowGraph):
         collectedDefs = []       #stmts ids 
