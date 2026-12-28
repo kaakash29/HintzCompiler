@@ -10,6 +10,8 @@ class EditCfg:
         assert(0 <= nodeIndex < len(cfg.nodes))
         nodeBefore = cfg.nodes[nodeIndex] 
         for succNode in nodeBefore.successors:
+            succNode.predecessors = [pred for pred in succNode.predecessors
+                                     if pred is not nodeBefore]
             nodeToInsert.add_successor(succNode)
 
         nodeBefore.successors = [nodeToInsert]
