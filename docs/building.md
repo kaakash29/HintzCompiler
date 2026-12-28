@@ -112,6 +112,6 @@ Values currently use `i64`. The frontend accepts more syntax than this backend
 implements.
 
 Native support for branches/loops and SSA joins, function calls and parameters,
-comparisons, floating-point types, arrays/structs/matrices and full
+floating-point types, arrays/structs/matrices and full
 ABI/type mapping remains future work. See `HINTZ_MLIR_PLAN.md`; a passing minimal
 pipeline does not mean those stages are complete.

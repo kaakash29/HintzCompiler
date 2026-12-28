@@ -151,6 +151,12 @@ class MLIREmitter:
                 "-": "sub",
                 "*": "mul",
                 "/": "div",
+                "==": "eq",
+                "!=": "ne",
+                "<": "lt",
+                "<=": "le",
+                ">": "gt",
+                ">=": "ge",
             }.get(op)
             if dialect_op is None:
                 raise MLIREmitterError(f"Unsupported binary op: {op}")

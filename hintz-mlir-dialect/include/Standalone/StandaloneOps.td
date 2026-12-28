@@ -101,6 +101,19 @@ def Standalone_DivOp : Standalone_Op<"div", [Pure, SameOperandsAndResultType]> {
     let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
 }
 
+// Comparisons produce C-style integer booleans, rather than an i1 value.
+class HintzComparison<string mnemonic> : Standalone_Op<mnemonic, [Pure, SameOperandsAndResultType]> {
+    let arguments = (ins I64:$lhs, I64:$rhs);
+    let results = (outs I64:$result);
+    let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
+}
+def Standalone_EqOp : HintzComparison<"eq">;
+def Standalone_NeOp : HintzComparison<"ne">;
+def Standalone_LtOp : HintzComparison<"lt">;
+def Standalone_LeOp : HintzComparison<"le">;
+def Standalone_GtOp : HintzComparison<"gt">;
+def Standalone_GeOp : HintzComparison<"ge">;
+
 def Standalone_AllocaOp : Standalone_Op<"alloca"> {
     let summary = "Allocate storage for one scalar variable slot";
     let description = [{

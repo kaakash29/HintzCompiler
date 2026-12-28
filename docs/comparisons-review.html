@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hintz comparisons — review</title>
+<style>body{font:17px/1.55 system-ui,sans-serif;max-width:52rem;margin:auto;padding:1.2rem;color:#192334;background:#f6f8fc}h1,h2{line-height:1.2}section{background:white;padding:1.2rem;margin:1rem 0;border-radius:.8rem}pre{overflow:auto;padding:1rem;background:#192334;color:#f3f7ff;border-radius:.5rem;font-size:.85rem}code{font-family:monospace}table{border-collapse:collapse;width:100%}td,th{padding:.4rem;text-align:left;border-bottom:1px solid #ddd}</style></head><body>
+<h1>Comparisons in HintzCompiler</h1><p>A review of the test-first implementation.</p>
+<section><h2>What you can write</h2><pre>int main() {
+    int answer;
+    answer = 2 &lt; 3;
+    return answer;  // 1 (true)
+}</pre><p>The six integer comparisons <code>== != &lt; &lt;= &gt; &gt;=</code> produce an integer: 1 for true, 0 for false. Ordering is signed.</p></section>
+<section><h2>Test first</h2><p>Added native executable tests for true and false outcomes of every operator, equal-value boundaries, and comparisons involving a negative value. Before implementation, the first equality test failed because the emitter did not support the operator. An initial negative test also exposed a separate existing limitation with parenthesized expressions; the test uses a local variable instead.</p></section>
+<section><h2>How it works</h2><ol><li><strong>Emitter:</strong> maps the six source operators to <code>hintz.eq</code>, <code>hintz.ne</code>, <code>hintz.lt</code>, <code>hintz.le</code>, <code>hintz.gt</code> and <code>hintz.ge</code>.</li><li><strong>Dialect:</strong> defines these six side-effect-free operations with two i64 operands and an i64 result.</li><li><strong>Lowering:</strong> converts each operation to <code>arith.cmpi</code> with the corresponding predicate. Ordering uses signed predicates. MLIR produces an i1, which <code>arith.extui</code> extends to i64, preserving 0 or 1.</li><li><strong>Tests:</strong> native tests compile and run programs; an MLIR lowering test checks each predicate and extension.</li></ol><pre>2 &lt; 3
+  → hintz.lt (i64, i64) → i64
+  → arith.cmpi slt → i1
+  → arith.extui → i64 (0 or 1)
+  → LLVM → native executable</pre></section>
+<section><h2>Try the examples</h2><p>The <code>samples</code> directory contains <code>comparison_equality.hz</code>, <code>comparison_signed.hz</code>, and <code>comparison_results.hz</code>. Their exit codes are 1, 1, and 2. The automated suite compiles and runs each example.</p><pre>./scripts/hintz samples/comparison_signed.hz -o /tmp/comparison
+/tmp/comparison
+echo $?</pre></section>
+<section><h2>Scope and next step</h2><p>This supports comparisons in the existing straight-line integer subset. It does not add if statements, loops, unsigned types, or general parenthesized expression support. Control flow is a natural next milestone.</p></section>
+</body></html>

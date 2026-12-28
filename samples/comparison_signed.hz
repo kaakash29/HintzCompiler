@@ -1,0 +1,7 @@
+int main() {
+    int negative;
+    int is_less;
+    negative = 0 - 5;
+    is_less = negative < 2;
+    return is_less;
+}

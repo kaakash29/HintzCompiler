@@ -1,0 +1,11 @@
+int main() {
+    int equal;
+    int different;
+    int at_most;
+    int at_least;
+    equal = 3 == 4;
+    different = 3 != 4;
+    at_most = 3 <= 3;
+    at_least = 4 >= 5;
+    return equal + different + at_most + at_least;
+}

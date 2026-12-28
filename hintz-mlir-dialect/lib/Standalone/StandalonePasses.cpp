@@ -106,6 +106,19 @@ public:
   }
 };
 
+template <typename Op, arith::CmpIPredicate Predicate>
+class HintzComparisonLowering : public OpRewritePattern<Op> {
+public:
+  using OpRewritePattern<Op>::OpRewritePattern;
+  LogicalResult matchAndRewrite(Op op, PatternRewriter &rewriter) const final {
+    auto comparison = rewriter.create<arith::CmpIOp>(
+        op.getLoc(), Predicate, op.getLhs(), op.getRhs());
+    rewriter.replaceOpWithNewOp<arith::ExtUIOp>(op, op.getResult().getType(),
+                                                comparison.getResult());
+    return success();
+  }
+};
+
 class HintzAllocaLowering : public OpRewritePattern<AllocaOp> {
 public:
   using OpRewritePattern<AllocaOp>::OpRewritePattern;
@@ -165,6 +178,12 @@ public:
                  HintzMulLowering, HintzDivLowering, HintzAllocaLowering,
                  HintzStoreLowering, HintzLoadLowering,
                  HintzReturnLowering>(&getContext());
+    patterns.add<HintzComparisonLowering<EqOp, arith::CmpIPredicate::eq>,
+                 HintzComparisonLowering<NeOp, arith::CmpIPredicate::ne>,
+                 HintzComparisonLowering<LtOp, arith::CmpIPredicate::slt>,
+                 HintzComparisonLowering<LeOp, arith::CmpIPredicate::sle>,
+                 HintzComparisonLowering<GtOp, arith::CmpIPredicate::sgt>,
+                 HintzComparisonLowering<GeOp, arith::CmpIPredicate::sge>>(&getContext());
     FrozenRewritePatternSet patternSet(std::move(patterns));
     if (failed(applyPatternsAndFoldGreedily(getOperation(), patternSet)))
       signalPassFailure();

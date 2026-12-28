@@ -41,6 +41,11 @@ Compile a Hintz program:
 echo $?  # 42
 ```
 
+The comparison examples `samples/comparison_equality.hz`,
+`samples/comparison_signed.hz`, and `samples/comparison_results.hz` show
+integer comparison results in the native pipeline. Compile them using the same
+command; their exit codes are 1, 1, and 2 respectively.
+
 ## Web Testbed
 
 The web testbed provides an interactive UI to inspect AST, CFG/BBG, dominators, SSA, and MLIR output.

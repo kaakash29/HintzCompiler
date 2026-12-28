@@ -37,6 +37,7 @@ Today, the project can:
   - assignments
   - variable reads
   - `+`, `-`, `*`, `/`
+  - signed integer comparisons `==`, `!=`, `<`, `<=`, `>`, `>=` (returning 0 or 1)
   - `return`
 - lower that supported subset to `arith`/`func`/`memref`
 - produce a native executable for the canonical tiny sample:
@@ -47,7 +48,6 @@ Today, the project can:
 
 Today, the project still cannot broadly:
 
-- lower comparisons
 - lower control flow (`if`, `while`, `for`, `switch`, `goto`)
 - lower function calls
 - compile real frontend samples end-to-end to binaries
@@ -69,7 +69,7 @@ Current checked state in this repo:
 - Frontend tests:
   - from the repository root
   - `pytest -q hintzCompiler/tests`
-  - Current result: `109 passed`
+  - Current result: `126 passed`
 - Focused pipeline/install tests:
   - `pytest -q hintzCompiler/tests/test_mlir_pipeline.py hintzCompiler/tests/test_install_and_cli.py`
   - Current result: passing when required tools are available
@@ -137,6 +137,7 @@ Implemented:
 - `hintz.sub`
 - `hintz.mul`
 - `hintz.div`
+- `hintz.eq`, `hintz.ne`, `hintz.lt`, `hintz.le`, `hintz.gt`, `hintz.ge`
 - `hintz.alloca`
 - `hintz.store`
 - `hintz.load`
@@ -149,7 +150,6 @@ Verified by:
 
 Still missing:
 
-- comparisons
 - any control-flow-related op set needed by the chosen lowering strategy
 - call-related ops if frontend function calls are meant to lower soon
 
@@ -165,8 +165,8 @@ Exit criteria for this step:
 
 Recommended next scope:
 
-1. comparisons
-2. only then control flow / calls
+1. control flow
+2. calls
 
 ---
 
@@ -189,12 +189,12 @@ Currently supported by the emitter:
 - scalar local assignments
 - scalar local variable reads
 - binary `+`, `-`, `*`, `/`
+- signed integer comparisons returning `0` or `1`
 - value-returning `return`
 - declarations are ignored
 
 Currently not supported by the emitter:
 
-- comparisons
 - unary ops
 - function calls
 - `if`
@@ -215,9 +215,8 @@ Exit criteria for this step:
 
 Recommended next scope:
 
-1. comparisons
-2. structured control flow
-3. calls if needed
+1. structured control flow
+2. calls if needed
 
 ---
 
@@ -235,6 +234,7 @@ Implemented:
 - `hintz.sub` -> `arith.subi`
 - `hintz.mul` -> `arith.muli`
 - `hintz.div` -> `arith.divsi`
+- comparison ops -> `arith.cmpi` and `arith.extui` to i64
 - `hintz.alloca` -> `memref.alloca`
 - `hintz.store` -> `memref.store`
 - `hintz.load` -> `memref.load`
@@ -242,7 +242,6 @@ Implemented:
 
 Still missing:
 
-- lowering for comparisons
 - lowering for control flow
 - lowering for calls
 
@@ -354,12 +353,9 @@ Exit criteria for this step:
 
 If reduced to the real critical path, the project mainly needs:
 
-1. Add comparisons to the Hintz dialect.
-2. Expand the Python MLIR emitter to match that richer expression subset.
-3. Add lowering for every newly emitted op.
-4. Add structured control flow support.
-5. Grow end-to-end tests one supported language feature at a time.
-6. Keep docs aligned with the actual supported subset.
+1. Add structured control flow support.
+2. Grow end-to-end tests one supported language feature at a time.
+3. Keep docs aligned with the actual supported subset.
 
 ---
 
@@ -401,15 +397,16 @@ Implemented:
 - `-`
 - `*`
 - `/`
+- signed integer comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`)
 
 Still missing:
 
-- comparisons
+- other expression forms such as unary operators
 
 Add tests for:
 
 - arithmetic expression lowering
-- comparison-return or comparison-driven control tests
+- comparison-driven control tests when control flow is implemented
 
 ### Phase C: Structured Control Flow
 
