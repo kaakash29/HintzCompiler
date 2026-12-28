@@ -146,12 +146,20 @@ class MLIREmitter:
             return name
         if isinstance(expr, BinaryOp):
             op = self._normalize_op(expr.op)
-            if op != "+":
+            dialect_op = {
+                "+": "add",
+                "-": "sub",
+                "*": "mul",
+                "/": "div",
+            }.get(op)
+            if dialect_op is None:
                 raise MLIREmitterError(f"Unsupported binary op: {op}")
             lhs = self._emit_expr(expr.left)
             rhs = self._emit_expr(expr.right)
             name = self._fresh_value()
-            self._emit_line(f"{name} = hintz.add {lhs}, {rhs} : i64")
+            self._emit_line(
+                f"{name} = hintz.{dialect_op} {lhs}, {rhs} : i64"
+            )
             return name
 
         raise MLIREmitterError(f"Unsupported expression: {expr.__class__.__name__}")

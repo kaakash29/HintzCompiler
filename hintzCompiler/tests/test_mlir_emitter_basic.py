@@ -119,3 +119,43 @@ def test_emit_mlir_scalar_variable_chain():
     }
     """
     assertContains(mlir, expected)
+
+
+def test_emit_mlir_integer_arithmetic():
+    code = """
+    int main() {
+        int x;
+        int y;
+        int z;
+        x = 20 - 2;
+        y = x * 3;
+        z = y / 6;
+        return z;
+    }
+    """
+    cctx = parseAndBuildCompilationContextFromInput(code)
+    mlir = emit_mlir(cctx)
+    expected = """
+    module {
+        func.func @main() -> i64 {
+            %0 = hintz.const 20 : i64
+            %1 = hintz.const 2 : i64
+            %2 = hintz.sub %0, %1 : i64
+            %3 = hintz.alloca : memref<i64>
+            hintz.store %2, %3 : i64, memref<i64>
+            %4 = hintz.load %3 : memref<i64> -> i64
+            %5 = hintz.const 3 : i64
+            %6 = hintz.mul %4, %5 : i64
+            %7 = hintz.alloca : memref<i64>
+            hintz.store %6, %7 : i64, memref<i64>
+            %8 = hintz.load %7 : memref<i64> -> i64
+            %9 = hintz.const 6 : i64
+            %10 = hintz.div %8, %9 : i64
+            %11 = hintz.alloca : memref<i64>
+            hintz.store %10, %11 : i64, memref<i64>
+            %12 = hintz.load %11 : memref<i64> -> i64
+            hintz.return %12 : i64
+        }
+    }
+    """
+    assertContains(mlir, expected)

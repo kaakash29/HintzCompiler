@@ -14,6 +14,22 @@ module {
         hintz.return %sum : i64
     }
 
+    // CHECK-LABEL: func.func @integer_arithmetic() -> i64
+    func.func @integer_arithmetic() -> i64 {
+        // CHECK: %[[TWENTY:.*]] = hintz.const 20 : i64
+        %twenty = hintz.const 20 : i64
+        // CHECK: %[[TWO:.*]] = hintz.const 2 : i64
+        %two = hintz.const 2 : i64
+        // CHECK: %[[DIFF:.*]] = hintz.sub %[[TWENTY]], %[[TWO]] : i64
+        %diff = hintz.sub %twenty, %two : i64
+        // CHECK: %[[PRODUCT:.*]] = hintz.mul %[[DIFF]], %[[TWO]] : i64
+        %product = hintz.mul %diff, %two : i64
+        // CHECK: %[[QUOTIENT:.*]] = hintz.div %[[PRODUCT]], %[[TWO]] : i64
+        %quotient = hintz.div %product, %two : i64
+        // CHECK: hintz.return %[[QUOTIENT]] : i64
+        hintz.return %quotient : i64
+    }
+
     // CHECK-LABEL: func.func @scalar_slot_roundtrip() -> i64
     func.func @scalar_slot_roundtrip() -> i64 {
         // CHECK: %[[SLOT:.*]] = hintz.alloca : memref<i64>

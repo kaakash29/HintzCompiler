@@ -85,3 +85,48 @@ def test_mlir_pipeline_scalar_variables_to_exe(tmp_path):
 
     result = subprocess.run([exe_path], check=False)
     assert result.returncode == 3
+
+
+@pytest.mark.skipif(not _have_pipeline_tools(), reason="MLIR/LLVM tools not found")
+def test_mlir_pipeline_integer_arithmetic_to_exe(tmp_path):
+    source = tmp_path / "integer_arithmetic.hz"
+    source.write_text(
+        """
+        int main() {
+            int x;
+            int y;
+            int z;
+            x = 8 - 20;
+            y = x / 3;
+            z = y * 2;
+            return z + 17;
+        }
+        """,
+        encoding="utf-8",
+    )
+
+    out_base = tmp_path / "integer_arithmetic"
+    cmd = [
+        sys.executable,
+        "-m",
+        "hintzCompiler.compiler",
+        "--emit-exe",
+        "--emit-llvm",
+        "--emit-lowered-mlir",
+        "--emit-hintz-mlir",
+        "--out",
+        str(out_base),
+        str(source),
+    ]
+    subprocess.run(cmd, check=True)
+
+    hintz_mlir = out_base.with_suffix(".hintz.mlir").read_text(encoding="utf-8")
+    lowered_mlir = out_base.with_suffix(".lowered.mlir").read_text(encoding="utf-8")
+
+    assert "hintz.sub" in hintz_mlir
+    assert "hintz.mul" in hintz_mlir
+    assert "hintz.div" in hintz_mlir
+    assert "hintz." not in lowered_mlir
+
+    result = subprocess.run([str(out_base)], check=False)
+    assert result.returncode == 9

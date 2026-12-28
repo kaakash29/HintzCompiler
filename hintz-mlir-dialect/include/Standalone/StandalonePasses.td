@@ -35,6 +35,9 @@ def StandaloneConvertHintzToArithFunc
     Converts the current Hintz scalar ops to core MLIR dialects:
     - hintz.const -> arith.constant
     - hintz.add -> arith.addi
+    - hintz.sub -> arith.subi
+    - hintz.mul -> arith.muli
+    - hintz.div -> arith.divsi
     - hintz.alloca -> memref.alloca
     - hintz.store -> memref.store
     - hintz.load -> memref.load

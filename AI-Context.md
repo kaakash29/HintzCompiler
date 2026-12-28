@@ -11,11 +11,12 @@ This file is a durable handoff context for future Codex sessions so work can con
 ## Current Progress Snapshot
 - Step 0 in `HINTZ_MLIR_PLAN.md`: done.
 - Step 1 (dialect naming/layout consistency): done and test-verified.
-- Steps 2–6: partial. Integer constants, addition and scalar local storage lower
-  through MLIR to working native executables; broader language support remains.
+- Steps 2–6: partial. Integer constants, signed `+`, `-`, `*`, `/`, and scalar
+  local storage lower through MLIR to working native executables; broader
+  language support remains.
 
-## Local Build Verification (last repeated 2026-10-02)
-- Updated checkout to remote revision `dbc0086`.
+## Local Build Verification (last repeated 2026-10-12)
+- Baseline main revision was `ffdd8ce` before the current arithmetic changes.
 - LLVM/MLIR 19.1.1 SDK extracted into ignored `tools/llvm/`; Python dependencies
   and editable CLI installed in `.venv/`.
 - `scripts/setup-dev.sh` bootstraps the pinned Python environment and LLVM SDK;
@@ -23,7 +24,7 @@ This file is a durable handoff context for future Codex sessions so work can con
 - `scripts/build-mlir.sh` builds the dialect and creates tool wrappers.
 - `scripts/hintz` selects the local Python environment and tools without activation.
 - `scripts/check.sh` runs all required gates and rejects skipped Python tests.
-- Python suite: 107 passed, including native and installed-CLI integration tests.
+- Python suite: 109 passed, including native and installed-CLI integration tests.
 - Dialect suite: 8 passed; optional MLIR Python-binding test unsupported because
   those bindings are disabled (not required by the native pipeline).
 - `samples/scalar_pipeline.hz` compiles through every stage and exits with 42.
@@ -82,10 +83,10 @@ User has fish aliases configured in `~/.config/fish/config.fish`:
 - Homebrew shellenv loaded in fish.
 
 ## What to Do Next (Recommended)
-1. Extend the partial stages in `HINTZ_MLIR_PLAN.md` together: dialect operations,
-   frontend emission, lowering and executable integration tests.
-2. Implement control flow/SSA joins, function calls/parameters, additional
-   operators and type/ABI handling beyond the current straight-line i64 subset.
+1. Implement comparisons across the dialect, frontend emitter, lowering and
+   executable integration tests.
+2. Implement control flow/SSA joins, then function calls/parameters and type/ABI
+   handling beyond the current straight-line i64 subset.
 3. Keep both the Python and dialect test gates passing; do not mark partial
    stages complete solely because the minimal end-to-end pipeline works.
 

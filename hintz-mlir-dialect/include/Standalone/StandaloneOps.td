@@ -65,6 +65,42 @@ def Standalone_AddOp : Standalone_Op<"add", [Pure, SameOperandsAndResultType]> {
     let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
 }
 
+def Standalone_SubOp : Standalone_Op<"sub", [Pure, SameOperandsAndResultType]> {
+    let summary = "Integer subtraction";
+    let description = [{
+        Subtracts the right integer operand from the left operand.
+    }];
+
+    let arguments = (ins I64:$lhs, I64:$rhs);
+    let results = (outs I64:$result);
+
+    let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
+}
+
+def Standalone_MulOp : Standalone_Op<"mul", [Pure, SameOperandsAndResultType]> {
+    let summary = "Integer multiplication";
+    let description = [{
+        Multiplies two integers.
+    }];
+
+    let arguments = (ins I64:$lhs, I64:$rhs);
+    let results = (outs I64:$result);
+
+    let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
+}
+
+def Standalone_DivOp : Standalone_Op<"div", [Pure, SameOperandsAndResultType]> {
+    let summary = "Signed integer division";
+    let description = [{
+        Divides the left signed integer operand by the right operand.
+    }];
+
+    let arguments = (ins I64:$lhs, I64:$rhs);
+    let results = (outs I64:$result);
+
+    let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
+}
+
 def Standalone_AllocaOp : Standalone_Op<"alloca"> {
     let summary = "Allocate storage for one scalar variable slot";
     let description = [{

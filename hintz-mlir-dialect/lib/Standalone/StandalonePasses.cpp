@@ -76,6 +76,36 @@ public:
   }
 };
 
+class HintzSubLowering : public OpRewritePattern<SubOp> {
+public:
+  using OpRewritePattern<SubOp>::OpRewritePattern;
+  LogicalResult matchAndRewrite(SubOp op,
+                                PatternRewriter &rewriter) const final {
+    rewriter.replaceOpWithNewOp<arith::SubIOp>(op, op.getLhs(), op.getRhs());
+    return success();
+  }
+};
+
+class HintzMulLowering : public OpRewritePattern<MulOp> {
+public:
+  using OpRewritePattern<MulOp>::OpRewritePattern;
+  LogicalResult matchAndRewrite(MulOp op,
+                                PatternRewriter &rewriter) const final {
+    rewriter.replaceOpWithNewOp<arith::MulIOp>(op, op.getLhs(), op.getRhs());
+    return success();
+  }
+};
+
+class HintzDivLowering : public OpRewritePattern<DivOp> {
+public:
+  using OpRewritePattern<DivOp>::OpRewritePattern;
+  LogicalResult matchAndRewrite(DivOp op,
+                                PatternRewriter &rewriter) const final {
+    rewriter.replaceOpWithNewOp<arith::DivSIOp>(op, op.getLhs(), op.getRhs());
+    return success();
+  }
+};
+
 class HintzAllocaLowering : public OpRewritePattern<AllocaOp> {
 public:
   using OpRewritePattern<AllocaOp>::OpRewritePattern;
@@ -131,9 +161,10 @@ public:
 
   void runOnOperation() final {
     RewritePatternSet patterns(&getContext());
-    patterns.add<HintzConstLowering, HintzAddLowering, HintzAllocaLowering,
-                 HintzStoreLowering, HintzLoadLowering, HintzReturnLowering>(
-        &getContext());
+    patterns.add<HintzConstLowering, HintzAddLowering, HintzSubLowering,
+                 HintzMulLowering, HintzDivLowering, HintzAllocaLowering,
+                 HintzStoreLowering, HintzLoadLowering,
+                 HintzReturnLowering>(&getContext());
     FrozenRewritePatternSet patternSet(std::move(patterns));
     if (failed(applyPatternsAndFoldGreedily(getOperation(), patternSet)))
       signalPassFailure();

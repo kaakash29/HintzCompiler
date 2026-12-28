@@ -36,7 +36,7 @@ Today, the project can:
   - integer literals
   - assignments
   - variable reads
-  - `+`
+  - `+`, `-`, `*`, `/`
   - `return`
 - lower that supported subset to `arith`/`func`/`memref`
 - produce a native executable for the canonical tiny sample:
@@ -47,7 +47,6 @@ Today, the project can:
 
 Today, the project still cannot broadly:
 
-- lower most arithmetic beyond `+`
 - lower comparisons
 - lower control flow (`if`, `while`, `for`, `switch`, `goto`)
 - lower function calls
@@ -70,7 +69,7 @@ Current checked state in this repo:
 - Frontend tests:
   - from the repository root
   - `pytest -q hintzCompiler/tests`
-  - Current result: `107 passed`
+  - Current result: `109 passed`
 - Focused pipeline/install tests:
   - `pytest -q hintzCompiler/tests/test_mlir_pipeline.py hintzCompiler/tests/test_install_and_cli.py`
   - Current result: passing when required tools are available
@@ -135,6 +134,9 @@ Implemented:
 
 - `hintz.const`
 - `hintz.add`
+- `hintz.sub`
+- `hintz.mul`
+- `hintz.div`
 - `hintz.alloca`
 - `hintz.store`
 - `hintz.load`
@@ -147,10 +149,6 @@ Verified by:
 
 Still missing:
 
-- more arithmetic:
-  - `-`
-  - `*`
-  - `/`
 - comparisons
 - any control-flow-related op set needed by the chosen lowering strategy
 - call-related ops if frontend function calls are meant to lower soon
@@ -162,14 +160,13 @@ Exit criteria for this step:
   - scalar local storage
   - assignments
   - variable reads
-  - `+`
+  - `+`, `-`, `*`, `/`
   - `return`
 
 Recommended next scope:
 
 1. comparisons
-2. `- * /`
-3. only then control flow / calls
+2. only then control flow / calls
 
 ---
 
@@ -191,7 +188,7 @@ Currently supported by the emitter:
 - integer literals
 - scalar local assignments
 - scalar local variable reads
-- binary `+`
+- binary `+`, `-`, `*`, `/`
 - value-returning `return`
 - declarations are ignored
 
@@ -218,7 +215,7 @@ Exit criteria for this step:
 
 Recommended next scope:
 
-1. arithmetic and comparisons
+1. comparisons
 2. structured control flow
 3. calls if needed
 
@@ -235,6 +232,9 @@ Implemented:
 
 - `hintz.const` -> `arith.constant`
 - `hintz.add` -> `arith.addi`
+- `hintz.sub` -> `arith.subi`
+- `hintz.mul` -> `arith.muli`
+- `hintz.div` -> `arith.divsi`
 - `hintz.alloca` -> `memref.alloca`
 - `hintz.store` -> `memref.store`
 - `hintz.load` -> `memref.load`
@@ -242,7 +242,6 @@ Implemented:
 
 Still missing:
 
-- lowering for other arithmetic ops
 - lowering for comparisons
 - lowering for control flow
 - lowering for calls
@@ -291,7 +290,7 @@ What is not done yet:
 Current practical meaning of Step 5:
 
 - complete for the tiny canonical sample
-- complete for a narrow straight-line scalar subset
+- complete for a narrow straight-line scalar subset with `+`, `-`, `*`, and `/`
 - incomplete for the actual frontend language surface
 
 Exit criteria for this step:
@@ -355,7 +354,7 @@ Exit criteria for this step:
 
 If reduced to the real critical path, the project mainly needs:
 
-1. Add comparisons and more arithmetic to the Hintz dialect.
+1. Add comparisons to the Hintz dialect.
 2. Expand the Python MLIR emitter to match that richer expression subset.
 3. Add lowering for every newly emitted op.
 4. Add structured control flow support.
@@ -395,11 +394,16 @@ Result:
 
 ### Phase B: More Expressions
 
-Implement:
+Status: `[~]`
+
+Implemented:
 
 - `-`
 - `*`
 - `/`
+
+Still missing:
+
 - comparisons
 
 Add tests for:

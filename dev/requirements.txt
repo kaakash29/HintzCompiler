@@ -1,6 +1,6 @@
 # Verified development environment; update deliberately alongside the CI gates.
-setuptools==68.1.2
-wheel==0.42.0
+setuptools==84.1.0
+wheel==0.46.2
 lark==1.3.1
 graphviz==0.21
 ordered-set==4.1.0
@@ -10,12 +10,12 @@ click==8.1.6
 itsdangerous==2.2.0
 Jinja2==3.1.6
 MarkupSafe==2.1.5
-Werkzeug==3.1.8
+Werkzeug==3.1.9
 pytest==9.1.1
 iniconfig==2.3.0
 packaging==24.0
 pluggy==1.6.0
-Pygments==2.17.2
+Pygments==2.20.0
 lit==23.1.1
 # Python 3.10 compatibility dependencies:
 exceptiongroup==1.3.0; python_version < '3.11'
