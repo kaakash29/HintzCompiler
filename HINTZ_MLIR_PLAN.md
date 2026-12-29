@@ -32,12 +32,13 @@ Today, the project can:
 - compute dominators and dominance frontiers
 - convert IR to SSA
 - run SSA-aware DCE
-- emit Hintz MLIR for straight-line scalar local-variable programs using:
+- emit Hintz MLIR for scalar local-variable programs using:
   - integer literals
   - assignments
   - variable reads
   - `+`, `-`, `*`, `/`
   - signed integer comparisons `==`, `!=`, `<`, `<=`, `>`, `>=` (returning 0 or 1)
+  - `if`/`else`, including nested branches and scalar SSA joins
   - `return`
 - lower that supported subset to `arith`/`func`/`memref`
 - produce a native executable for the canonical tiny sample:
@@ -48,7 +49,7 @@ Today, the project can:
 
 Today, the project still cannot broadly:
 
-- lower control flow (`if`, `while`, `for`, `switch`, `goto`)
+- lower loops and other control flow (`while`, `for`, `switch`, `goto`)
 - lower function calls
 - compile real frontend samples end-to-end to binaries
 
@@ -69,7 +70,7 @@ Current checked state in this repo:
 - Frontend tests:
   - from the repository root
   - `pytest -q hintzCompiler/tests`
-  - Current result: `126 passed`
+  - Current result: `173 passed`
 - Focused pipeline/install tests:
   - `pytest -q hintzCompiler/tests/test_mlir_pipeline.py hintzCompiler/tests/test_install_and_cli.py`
   - Current result: passing when required tools are available
@@ -182,6 +183,7 @@ Implemented:
 - CLI flag `--emit-mlir`
 - emitter module exists
 - deterministic emission for the supported straight-line subset
+- conditional CFG branches, using explicit incoming-edge phi metadata
 
 Currently supported by the emitter:
 
@@ -190,6 +192,7 @@ Currently supported by the emitter:
 - scalar local variable reads
 - binary `+`, `-`, `*`, `/`
 - signed integer comparisons returning `0` or `1`
+- scalar `if`/`else` and nested conditionals
 - value-returning `return`
 - declarations are ignored
 
@@ -197,7 +200,6 @@ Currently not supported by the emitter:
 
 - unary ops
 - function calls
-- `if`
 - `while`
 - `do while`
 - `for`
@@ -242,7 +244,7 @@ Implemented:
 
 Still missing:
 
-- lowering for control flow
+- lowering for loops and other unsupported control flow
 - lowering for calls
 
 Exit criteria for this step:
@@ -353,7 +355,7 @@ Exit criteria for this step:
 
 If reduced to the real critical path, the project mainly needs:
 
-1. Add structured control flow support.
+1. Add loop control flow support.
 2. Grow end-to-end tests one supported language feature at a time.
 3. Keep docs aligned with the actual supported subset.
 
@@ -410,17 +412,17 @@ Add tests for:
 
 ### Phase C: Structured Control Flow
 
-Implement:
+Implemented: scalar `if`/`else`, nested branches, and SSA joins via MLIR
+control-flow branches; tested with executable samples.
 
-- either direct control-flow ops in Hintz dialect, or a structured lowering strategy
+Still to implement:
+
 - emitter support for:
-  - `if`
   - one loop form first:
     - `while` recommended
 
 Add tests for:
 
-- simple `if/else`
 - simple counting loop
 
 ### Phase D: Broader Coverage

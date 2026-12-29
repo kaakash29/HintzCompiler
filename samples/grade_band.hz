@@ -1,0 +1,15 @@
+int main() {
+    int score;
+    int band;
+    score = 83;
+    if (score >= 90) {
+        band = 4;
+    } else {
+        if (score >= 80) {
+            band = 3;
+        } else {
+            band = 2;
+        }
+    }
+    return band;
+}

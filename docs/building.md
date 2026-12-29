@@ -107,11 +107,12 @@ on a fresh Ubuntu 24.04 checkout without prepopulated project caches.
 ## Backend scope
 
 The complete pipeline works for integer constants, signed `+`, `-`, `*`, and `/`,
-scalar assignments, loads/stores, and value returns in straight-line functions.
+scalar assignments, loads/stores, signed comparisons, `if`/`else` (including
+nested branches and SSA joins), and value returns in supported functions.
 Values currently use `i64`. The frontend accepts more syntax than this backend
 implements.
 
-Native support for branches/loops and SSA joins, function calls and parameters,
+Native support for loops, function calls and parameters,
 floating-point types, arrays/structs/matrices and full
 ABI/type mapping remains future work. See `HINTZ_MLIR_PLAN.md`; a passing minimal
 pipeline does not mean those stages are complete.

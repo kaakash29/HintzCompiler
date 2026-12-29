@@ -1,0 +1,12 @@
+int main() {
+    int result;
+    result = 7;
+    if (1) {
+        if (0) {
+            result = 42;
+        } else {
+            result = 9;
+        }
+    }
+    return result;
+}

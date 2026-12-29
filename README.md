@@ -46,6 +46,15 @@ The comparison examples `samples/comparison_equality.hz`,
 integer comparison results in the native pipeline. Compile them using the same
 command; their exit codes are 1, 1, and 2 respectively.
 
+The native pipeline also supports the scalar `if`/`else` examples
+`samples/if_else.hz`, `samples/if_without_else.hz`, and `samples/if_nested.hz`.
+Their exit codes are 42, 7, and 9 respectively. Loops are not yet supported.
+
+For more complete examples, see `samples/grade_band.hz` (nested decisions,
+exit code 3), `samples/order_discount.hz` (arithmetic and a decision, exit code
+43), and `samples/below_freezing.hz` (signed comparison, exit code 1). These
+programs communicate their results through their process exit codes.
+
 ## Web Testbed
 
 The web testbed provides an interactive UI to inspect AST, CFG/BBG, dominators, SSA, and MLIR output.

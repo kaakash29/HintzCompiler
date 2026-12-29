@@ -1,0 +1,15 @@
+int main() {
+    int price;
+    int quantity;
+    int total;
+    int final_total;
+    price = 12;
+    quantity = 4;
+    total = price * quantity;
+    if (total >= 40) {
+        final_total = total - 5;
+    } else {
+        final_total = total;
+    }
+    return final_total;
+}

@@ -1,0 +1,11 @@
+int main() {
+    int temperature;
+    int freezing;
+    temperature = 0 - 3;
+    if (temperature < 0) {
+        freezing = 1;
+    } else {
+        freezing = 0;
+    }
+    return freezing;
+}

@@ -281,7 +281,7 @@ class ControlFlowGraph:
             self.nodes.append(exit_node)
             self.stmt_id += 1
 
-            if stmt.then_branch:
+            if stmt.then_branch and cast(Block, stmt.then_branch).statements:
                 then_entry, then_last = self._build_branch(cast(Block, stmt.then_branch))
                 node.add_successor(then_entry)
 
@@ -290,7 +290,7 @@ class ControlFlowGraph:
             else:
                 node.add_successor(exit_node)
 
-            if stmt.else_branch:
+            if stmt.else_branch and cast(Block, stmt.else_branch).statements:
                 else_entry, else_last = self._build_branch(cast(Block, stmt.else_branch))
                 node.add_successor(else_entry)
                 if not isinstance(else_last.stmt, Goto): else_last.add_successor(exit_node)

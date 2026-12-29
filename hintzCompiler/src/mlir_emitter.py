@@ -12,6 +12,7 @@ from hintzCompiler.src.ir_nodes import (
     Literal,
     Declaration,
     If,
+    IfJoin,
     While,
     DoWhile,
     For,
@@ -66,9 +67,12 @@ class MLIREmitter:
         self._emit_line(f"func.func @{fcn.name}({args}) -> i64 {{")
         self._state.indent += 1
 
-        for node_id in cfg.get_dfs_traversal_order():
-            stmt = cfg.nodes[node_id].stmt
-            self._emit_stmt(stmt)
+        if any(isinstance(node.stmt, If) for node in cfg.nodes):
+            self._emit_branching_cfg(cfg)
+        else:
+            nodes = {node.id: node for node in cfg.nodes}
+            for node_id in cfg.get_dfs_traversal_order():
+                self._emit_stmt(nodes[node_id].stmt)
 
         self._state.indent -= 1
         self._emit_line("}")
@@ -77,6 +81,91 @@ class MLIREmitter:
             raise MLIREmitterError(
                 f"Function '{fcn.name}' has no return; only value returns are supported."
             )
+
+    def _emit_branching_cfg(self, cfg) -> None:
+        if not cfg.fcn._isInSSA:
+            raise MLIREmitterError("Branch emission requires SSA conversion.")
+        reachable = []
+        seen = set()
+        def visit(node):
+            if node.id in seen:
+                return
+            seen.add(node.id)
+            reachable.append(node)
+            # A return terminates execution even if the frontend CFG has an
+            # artificial edge to the enclosing join.
+            if not isinstance(node.stmt, Return):
+                for successor in node.successors:
+                    visit(successor)
+        visit(cfg.nodes[0])
+        # Allocate slots in the entry block so they dominate every branch.
+        for node in reachable:
+            if isinstance(node.stmt, Assignment) and isinstance(node.stmt.target, VarAccess):
+                self._ensure_var_slot(node.stmt.target.name)
+
+        edge_copies = {}
+        covered_phis = set()
+        for join in reachable:
+            if not isinstance(join.stmt, IfJoin):
+                continue
+            current = join
+            while len(current.successors) == 1 and current.successors[0].stmt._ssaIsPhi:
+                current = current.successors[0]
+                covered_phis.add(current.id)
+                stmt = current.stmt
+                if not isinstance(stmt, Assignment) or not isinstance(stmt.value, FunctionCall):
+                    raise MLIREmitterError("Malformed phi assignment.")
+                incoming = {}
+                for arg in stmt.value.args:
+                    pred = getattr(arg, "_ssaIncomingPred", None)
+                    if not isinstance(arg, VarAccess) or pred is None or pred.id in incoming:
+                        raise MLIREmitterError("Phi inputs lack unique incoming edges.")
+                    incoming[pred.id] = arg
+                if set(incoming) != {pred.id for pred in join.predecessors}:
+                    raise MLIREmitterError("Phi inputs do not match incoming edges; a value may be uninitialized.")
+                for pred_id, arg in incoming.items():
+                    edge_copies.setdefault((pred_id, join.id), []).append((stmt.target.name, arg))
+
+        if any(node.stmt._ssaIsPhi and node.id not in covered_phis for node in reachable):
+            raise MLIREmitterError("Unsupported phi outside an if join.")
+
+        def destination(source, target):
+            edge = (source.id, target.id)
+            return f"^edge_{edge[0]}_{edge[1]}" if edge in edge_copies else f"^node_{target.id}"
+
+        self._emit_line(f"cf.br ^node_{reachable[0].id}")
+        for node in reachable:
+            self._emit_line(f"^node_{node.id}:")
+            stmt = node.stmt
+            if isinstance(stmt, If):
+                if len(node.successors) == 1:
+                    # Both paths converge immediately; still evaluate the condition.
+                    self._emit_expr(stmt.condition)
+                    self._emit_line(f"cf.br {destination(node, node.successors[0])}")
+                    continue
+                if len(node.successors) != 2:
+                    raise MLIREmitterError("An if requires distinct true and false edges.")
+                value = self._emit_expr(stmt.condition)
+                zero, condition = self._fresh_value(), self._fresh_value()
+                self._emit_line(f"{zero} = arith.constant 0 : i64")
+                self._emit_line(f"{condition} = arith.cmpi ne, {value}, {zero} : i64")
+                self._emit_line(f"cf.cond_br {condition}, {destination(node, node.successors[0])}, {destination(node, node.successors[1])}")
+            elif isinstance(stmt, Return):
+                self._emit_stmt(stmt)
+            else:
+                if not isinstance(stmt, IfJoin) and not stmt._ssaIsPhi:
+                    self._emit_stmt(stmt)
+                if len(node.successors) != 1:
+                    raise MLIREmitterError(f"Unsupported CFG node with {len(node.successors)} successors.")
+                self._emit_line(f"cf.br {destination(node, node.successors[0])}")
+
+        for (pred_id, join_id), copies in edge_copies.items():
+            self._emit_line(f"^edge_{pred_id}_{join_id}:")
+            # Load all values before storing any, preserving simultaneous phi semantics.
+            values = [(target, self._emit_expr(arg)) for target, arg in copies]
+            for target, value in values:
+                self._emit_line(f"hintz.store {value}, {self._lookup_var_slot(target)} : i64, memref<i64>")
+            self._emit_line(f"cf.br ^node_{join_id}")
 
     def _emit_block_or_stmt(self, node: IRNode) -> None:
         if isinstance(node, Block):

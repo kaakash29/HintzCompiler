@@ -1,0 +1,9 @@
+int main() {
+    int result;
+    if (3 < 5) {
+        result = 42;
+    } else {
+        result = 7;
+    }
+    return result;
+}
