@@ -2,6 +2,10 @@
 // RUN: hintz-opt %s --convert-hintz-to-arith-func | FileCheck %s --implicit-check-not=hintz.
 
 module {
+  func.func @remainder(%a: i64, %b: i64) -> i64 {
+    %r = hintz.rem %a, %b : i64
+    hintz.return %r : i64
+  }
   func.func @compare(%a: i64, %b: i64) -> i64 {
     %eq = hintz.eq %a, %b : i64
     %ne = hintz.ne %a, %b : i64
@@ -29,6 +33,8 @@ module {
   }
 }
 
+// CHECK-LABEL: func.func @remainder(
+// CHECK: arith.remsi
 // CHECK-LABEL: func.func @compare(
 // CHECK: arith.cmpi eq,
 // CHECK: arith.extui

@@ -209,7 +209,7 @@ Fcn : main
 [6] Label(name='l1') -> 7
 [7] Assignment(target=VarAccess(name='k'), value=BinaryOp(op=Token('ADD_OP', '+'), left=VarAccess(name='k'), right=Literal(value=1.0))) -> 8
 [8] Assignment(target=VarAccess(name='i'), value=BinaryOp(op=Token('MUL_OP', '*'), left=VarAccess(name='i'), right=Literal(value=3.0))) -> 9
-[9] Assignment(target=VarAccess(name='j'), value=BinaryOp(op=Token('ADD_OP', '+'), left=VarAccess(name='j'), right=Token('LPAR', '('))) -> 10
+[9] Assignment(target=VarAccess(name='j'), value=BinaryOp(op=Token('ADD_OP', '+'), left=VarAccess(name='j'), right=BinaryOp(op=Token('SUB_OP', '-'), left=VarAccess(name='k'), right=VarAccess(name='i')))) -> 10
 [10] If BinaryOp(op=Token('LT_OP', '<'), left=VarAccess(name='k'), right=Literal(value=12.0)) -> 12, 11
 [11] IfJoin() -> 13
 [12] Goto(label='l1') -> 6

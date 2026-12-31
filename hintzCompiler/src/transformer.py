@@ -247,6 +247,8 @@ class IRTransformer(Transformer):
     def primary(self, items):
         tok = items[0]
         if isinstance(tok, Token):
+            if tok.type == "LPAR":
+                return items[1]
             if tok.type == "NUMBER":
                 return Literal(value=float(tok))
             elif tok.type == "STRING":

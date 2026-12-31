@@ -14,7 +14,8 @@ from hintzCompiler.src.cfg import ControlFlowGraph
 from hintzCompiler.preprocessor import Preprocessor
 from hintzCompiler.src.symbol_table import SymbolTable
 from hintzCompiler.src.transformer import IRTransformer
-from hintzCompiler.src.ir_nodes import Function, Program
+from hintzCompiler.src.ir_nodes import Assignment, BinaryOp, Call, Function, FunctionCall, Program, UnaryOp
+from hintzCompiler.src.PredicatedIRNodeIterator import IRNodeIterator
 from hintzCompiler.src.mlir_emitter import emit_mlir
 from hintzCompiler.src.basic_blocks import BasicBlockGraph
 
@@ -72,11 +73,25 @@ def parseAndBuildCompilationContextFromInput(code):
 Handles the compilation of a simplified compilation unit.
 Top level driver for a hypothetical compiler written in python
 """
-def Driver(code: str):
+def Driver(code: str, *, validate_native: bool = False):
 
     """FRONT-END"""
 
     compCtx = parseAndBuildCompilationContextFromInput(code)
+
+    if validate_native:
+        # SSA currently treats writes as unconditional. Reject side effects in
+        # logical operands before optimization can erase or misrepresent them.
+        logical_nodes = IRNodeIterator(
+            compCtx._ast, lambda node: isinstance(node, BinaryOp) and str(node.op) in ("&&", "||")
+        )
+        for logical in logical_nodes:
+            side_effects = IRNodeIterator(
+                logical, lambda node: isinstance(node, (Assignment, Call, FunctionCall))
+                or (isinstance(node, UnaryOp) and str(node.op) in ("++", "--"))
+            )
+            if next(iter(side_effects), None) is not None:
+                raise ValueError("side effects in logical operands are not supported")
 
 
 
@@ -117,14 +132,14 @@ def Driver(code: str):
 """
 Handles compilation of the provided input files, often includes some include directives.
 """
-def compile(path: str) -> CompilationContext: #pragma: no cover
+def compile(path: str, *, validate_native: bool = False) -> CompilationContext: #pragma: no cover
     if not path.endswith(".hz"):
         raise ValueError(f"❌ Only .hz files are supported: {path}")
 
     fullIncludePath = os.path.join(os.path.dirname(__file__), "..", "hintzlib") 
     preprocessor = Preprocessor(include_paths=[fullIncludePath])
     code = preprocessor.preprocess(path)
-    cctx = Driver(code)
+    cctx = Driver(code, validate_native=validate_native)
     return cctx
 
 ##############################################################################################
@@ -168,7 +183,8 @@ def main(): #pragma: no cover
         args.emit_exe = True
 
     try:
-        cctx = compile(args.source)
+        cctx = compile(args.source, validate_native=(args.emit_mlir or args.emit_hintz_mlir or
+                       args.emit_lowered_mlir or args.emit_llvm or args.emit_exe))
 
         parsetree   = cctx._parseTree;
         ir          = cctx._ast;

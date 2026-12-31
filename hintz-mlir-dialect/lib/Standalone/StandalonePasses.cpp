@@ -96,6 +96,15 @@ public:
   }
 };
 
+class HintzRemLowering : public OpRewritePattern<RemOp> {
+public:
+  using OpRewritePattern<RemOp>::OpRewritePattern;
+  LogicalResult matchAndRewrite(RemOp op, PatternRewriter &rewriter) const final {
+    rewriter.replaceOpWithNewOp<arith::RemSIOp>(op, op.getLhs(), op.getRhs());
+    return success();
+  }
+};
+
 class HintzDivLowering : public OpRewritePattern<DivOp> {
 public:
   using OpRewritePattern<DivOp>::OpRewritePattern;
@@ -175,7 +184,7 @@ public:
   void runOnOperation() final {
     RewritePatternSet patterns(&getContext());
     patterns.add<HintzConstLowering, HintzAddLowering, HintzSubLowering,
-                 HintzMulLowering, HintzDivLowering, HintzAllocaLowering,
+                 HintzMulLowering, HintzDivLowering, HintzRemLowering, HintzAllocaLowering,
                  HintzStoreLowering, HintzLoadLowering,
                  HintzReturnLowering>(&getContext());
     patterns.add<HintzComparisonLowering<EqOp, arith::CmpIPredicate::eq>,

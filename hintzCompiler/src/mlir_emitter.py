@@ -46,9 +46,11 @@ class MLIREmitter:
     def __init__(self) -> None:
         self._state = _EmitState(lines=[], indent=0, next_value_id=0)
         self._saw_return = False
+        self._next_logic_id = 0
 
     def emit_cfgs(self, cfgs: Sequence) -> str:
         self._state = _EmitState(lines=[], indent=0, next_value_id=0)
+        self._next_logic_id = 0
         self._emit_line("module {")
         self._state.indent += 1
 
@@ -233,13 +235,26 @@ class MLIREmitter:
             name = self._fresh_value()
             self._emit_line(f"{name} = hintz.load {slot} : memref<i64> -> i64")
             return name
+        if isinstance(expr, UnaryOp):
+            op = self._normalize_op(expr.op)
+            if expr.is_postfix or op not in ("-", "!"):
+                raise MLIREmitterError(f"Unsupported unary op: {op}")
+            operand = self._emit_expr(expr.operand)
+            zero = self._emit_const(Literal(value=0))
+            result = self._fresh_value()
+            dialect_op = "sub" if op == "-" else "eq"
+            self._emit_line(f"{result} = hintz.{dialect_op} {zero}, {operand} : i64")
+            return result
         if isinstance(expr, BinaryOp):
             op = self._normalize_op(expr.op)
+            if op in ("&&", "||"):
+                return self._emit_short_circuit(expr, op)
             dialect_op = {
                 "+": "add",
                 "-": "sub",
                 "*": "mul",
                 "/": "div",
+                "%": "rem",
                 "==": "eq",
                 "!=": "ne",
                 "<": "lt",
@@ -258,6 +273,35 @@ class MLIREmitter:
             return name
 
         raise MLIREmitterError(f"Unsupported expression: {expr.__class__.__name__}")
+
+    def _emit_short_circuit(self, expr: BinaryOp, op: str) -> str:
+        label = self._next_logic_id
+        self._next_logic_id += 1
+        rhs_label = f"^logic_rhs_{label}"
+        short_label = f"^logic_short_{label}"
+        join_label = f"^logic_join_{label}"
+
+        lhs = self._emit_expr(expr.left)
+        zero = self._emit_const(Literal(value=0))
+        condition = self._fresh_value()
+        self._emit_line(f"{condition} = arith.cmpi ne, {lhs}, {zero} : i64")
+        true_dest, false_dest = ((rhs_label, short_label) if op == "&&"
+                                 else (short_label, rhs_label))
+        self._emit_line(f"cf.cond_br {condition}, {true_dest}, {false_dest}")
+
+        self._emit_line(f"{rhs_label}:")
+        rhs = self._emit_expr(expr.right)
+        rhs_zero = self._emit_const(Literal(value=0))
+        normalized = self._fresh_value()
+        self._emit_line(f"{normalized} = hintz.ne {rhs}, {rhs_zero} : i64")
+        self._emit_line(f"cf.br {join_label}({normalized} : i64)")
+
+        self._emit_line(f"{short_label}:")
+        short_value = self._emit_const(Literal(value=0 if op == "&&" else 1))
+        self._emit_line(f"cf.br {join_label}({short_value} : i64)")
+        result = self._fresh_value()
+        self._emit_line(f"{join_label}({result}: i64):")
+        return result
 
     def _emit_const(self, lit: Literal) -> str:
         value = lit.value

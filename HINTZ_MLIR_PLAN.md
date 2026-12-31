@@ -36,7 +36,8 @@ Today, the project can:
   - integer literals
   - assignments
   - variable reads
-  - `+`, `-`, `*`, `/`
+  - `+`, `-`, `*`, `/`, `%`, unary `-`, and `!`
+  - short-circuiting `&&` and `||` for supported side-effect-free operands
   - signed integer comparisons `==`, `!=`, `<`, `<=`, `>`, `>=` (returning 0 or 1)
   - `if`/`else`, including nested branches and scalar SSA joins
   - `return`
@@ -70,7 +71,7 @@ Current checked state in this repo:
 - Frontend tests:
   - from the repository root
   - `pytest -q hintzCompiler/tests`
-  - Current result: `173 passed`
+  - Current result: `210 passed`
 - Focused pipeline/install tests:
   - `pytest -q hintzCompiler/tests/test_mlir_pipeline.py hintzCompiler/tests/test_install_and_cli.py`
   - Current result: passing when required tools are available
@@ -138,6 +139,7 @@ Implemented:
 - `hintz.sub`
 - `hintz.mul`
 - `hintz.div`
+- `hintz.rem`
 - `hintz.eq`, `hintz.ne`, `hintz.lt`, `hintz.le`, `hintz.gt`, `hintz.ge`
 - `hintz.alloca`
 - `hintz.store`
@@ -190,7 +192,7 @@ Currently supported by the emitter:
 - integer literals
 - scalar local assignments
 - scalar local variable reads
-- binary `+`, `-`, `*`, `/`
+- binary `+`, `-`, `*`, `/`, `%`, unary `-` and `!`, and short-circuit `&&` / `||`
 - signed integer comparisons returning `0` or `1`
 - scalar `if`/`else` and nested conditionals
 - value-returning `return`
@@ -198,7 +200,7 @@ Currently supported by the emitter:
 
 Currently not supported by the emitter:
 
-- unary ops
+- unary increment and decrement
 - function calls
 - `while`
 - `do while`
@@ -236,6 +238,7 @@ Implemented:
 - `hintz.sub` -> `arith.subi`
 - `hintz.mul` -> `arith.muli`
 - `hintz.div` -> `arith.divsi`
+- `hintz.rem` -> `arith.remsi`
 - comparison ops -> `arith.cmpi` and `arith.extui` to i64
 - `hintz.alloca` -> `memref.alloca`
 - `hintz.store` -> `memref.store`
@@ -399,11 +402,12 @@ Implemented:
 - `-`
 - `*`
 - `/`
+- `%`, unary `-`, `!`, and short-circuiting `&&` / `||` for side-effect-free operands
 - signed integer comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`)
 
 Still missing:
 
-- other expression forms such as unary operators
+- increment/decrement and side effects within logical operands
 
 Add tests for:
 

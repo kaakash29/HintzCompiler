@@ -106,11 +106,18 @@ on a fresh Ubuntu 24.04 checkout without prepopulated project caches.
 
 ## Backend scope
 
-The complete pipeline works for integer constants, signed `+`, `-`, `*`, and `/`,
+The complete pipeline works for integer constants, signed `+`, `-`, `*`, `/`, and `%`,
 scalar assignments, loads/stores, signed comparisons, `if`/`else` (including
 nested branches and SSA joins), and value returns in supported functions.
 Values currently use `i64`. The frontend accepts more syntax than this backend
 implements.
+
+Unary `-` and `!` and logical `&&` and `||` are supported. Logical operators
+short-circuit and yield integer 0 or 1. Assignment, increment/decrement, and
+function-call side effects inside logical operands are not supported in the
+native pipeline and are rejected before optimization. Signed remainder follows
+the dividend's sign; division or remainder by zero and signed overflow for the
+minimum integer divided by -1 are outside the supported semantics.
 
 Native support for loops, function calls and parameters,
 floating-point types, arrays/structs/matrices and full

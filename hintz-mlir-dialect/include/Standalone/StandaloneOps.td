@@ -89,6 +89,13 @@ def Standalone_MulOp : Standalone_Op<"mul", [Pure, SameOperandsAndResultType]> {
     let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
 }
 
+def Standalone_RemOp : Standalone_Op<"rem", [Pure, SameOperandsAndResultType]> {
+    let summary = "Signed integer remainder";
+    let arguments = (ins I64:$lhs, I64:$rhs);
+    let results = (outs I64:$result);
+    let assemblyFormat = "$lhs `,` $rhs attr-dict `:` type($lhs)";
+}
+
 def Standalone_DivOp : Standalone_Op<"div", [Pure, SameOperandsAndResultType]> {
     let summary = "Signed integer division";
     let description = [{

@@ -55,6 +55,10 @@ exit code 3), `samples/order_discount.hz` (arithmetic and a decision, exit code
 43), and `samples/below_freezing.hz` (signed comparison, exit code 1). These
 programs communicate their results through their process exit codes.
 
+Additional samples demonstrate unary operators (`samples/unary_expressions.hz`,
+exit code 5), signed remainder (`samples/signed_remainder.hz`, exit code 1),
+and short-circuit logic (`samples/logical_short_circuit.hz`, exit code 42).
+
 ## Web Testbed
 
 The web testbed provides an interactive UI to inspect AST, CFG/BBG, dominators, SSA, and MLIR output.

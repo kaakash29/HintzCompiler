@@ -43,4 +43,11 @@ module {
         // CHECK: hintz.return %[[LOAD]] : i64
         hintz.return %load : i64
     }
+
+    // CHECK-LABEL: func.func @signed_remainder(
+    func.func @signed_remainder(%a: i64, %b: i64) -> i64 {
+        // CHECK: hintz.rem {{.*}} : i64
+        %remainder = hintz.rem %a, %b : i64
+        hintz.return %remainder : i64
+    }
 }

@@ -11,8 +11,9 @@ This file is a durable handoff context for future Codex sessions so work can con
 ## Current Progress Snapshot
 - Step 0 in `HINTZ_MLIR_PLAN.md`: done.
 - Step 1 (dialect naming/layout consistency): done and test-verified.
-- Steps 2–6: partial. Integer constants, signed `+`, `-`, `*`, `/`, and scalar
-  local storage, signed integer comparisons, scalar `if`/`else`, and SSA joins
+- Steps 2–6: partial. Integer constants, signed arithmetic and remainder,
+  unary `-` and `!`, short-circuiting `&&`/`||` with side-effect-free operands,
+  scalar local storage, signed comparisons, scalar `if`/`else`, and SSA joins
   lower through MLIR to working native executables; broader
   language support remains.
 
@@ -25,7 +26,7 @@ This file is a durable handoff context for future Codex sessions so work can con
 - `scripts/build-mlir.sh` builds the dialect and creates tool wrappers.
 - `scripts/hintz` selects the local Python environment and tools without activation.
 - `scripts/check.sh` runs all required gates and rejects skipped Python tests.
-- Python suite: 173 passed, including native and installed-CLI integration tests.
+- Python suite: 210 passed, including native and installed-CLI integration tests.
 - Dialect suite: 8 passed; optional MLIR Python-binding test unsupported because
   those bindings are disabled (not required by the native pipeline).
 - `samples/scalar_pipeline.hz` compiles through every stage and exits with 42.
