@@ -24,3 +24,4 @@ Welcome to the Hintz documentation. Start with **Getting Started** if you’re n
 
 ## Testing
 - `docs/testing.md`
+- [Benchmarking compilation and executable runtime](benchmarking.md)

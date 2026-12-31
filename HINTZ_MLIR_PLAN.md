@@ -71,7 +71,7 @@ Current checked state in this repo:
 - Frontend tests:
   - from the repository root
   - `pytest -q hintzCompiler/tests`
-  - Current result: `210 passed`
+  - Current result: `229 passed`
 - Focused pipeline/install tests:
   - `pytest -q hintzCompiler/tests/test_mlir_pipeline.py hintzCompiler/tests/test_install_and_cli.py`
   - Current result: passing when required tools are available

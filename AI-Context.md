@@ -26,7 +26,7 @@ This file is a durable handoff context for future Codex sessions so work can con
 - `scripts/build-mlir.sh` builds the dialect and creates tool wrappers.
 - `scripts/hintz` selects the local Python environment and tools without activation.
 - `scripts/check.sh` runs all required gates and rejects skipped Python tests.
-- Python suite: 210 passed, including native and installed-CLI integration tests.
+- Python suite: 229 passed, including native and installed-CLI integration tests.
 - Dialect suite: 8 passed; optional MLIR Python-binding test unsupported because
   those bindings are disabled (not required by the native pipeline).
 - `samples/scalar_pipeline.hz` compiles through every stage and exits with 42.

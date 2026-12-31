@@ -30,6 +30,7 @@ Setup creates a local Python environment and builds against LLVM/MLIR 19,
 downloading a repository-local SDK if needed. No activation is required.
 See [the build guide](docs/building.md) for host prerequisites, SDK selection,
 repeatable setup and troubleshooting.
+See [benchmarking](docs/benchmarking.md) for compilation and executable timing.
 
 ## Quick Start
 

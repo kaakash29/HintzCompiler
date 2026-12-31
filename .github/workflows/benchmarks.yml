@@ -1,0 +1,50 @@
+name: Compiler benchmarks
+on:
+  workflow_dispatch:
+    inputs:
+      compile_runs:
+        description: Timed compiler runs per sample
+        required: true
+        default: '3'
+      runtime_runs:
+        description: Timed executable runs per sample
+        required: true
+        default: '20'
+      warmups:
+        description: Untimed warmups for compilation and execution
+        required: true
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install host prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build graphviz python3-venv
+      - name: Bootstrap compiler
+        run: ./scripts/setup-dev.sh --local-llvm
+      - name: Measure compilation and generated executable runtime
+        env:
+          BENCH_COMPILE_RUNS: ${{ inputs.compile_runs }}
+          BENCH_RUNTIME_RUNS: ${{ inputs.runtime_runs }}
+          BENCH_WARMUPS: ${{ inputs.warmups }}
+        run: |
+          .venv/bin/python scripts/benchmark.py \
+            --compile-runs "$BENCH_COMPILE_RUNS" \
+            --runtime-runs "$BENCH_RUNTIME_RUNS" \
+            --warmups "$BENCH_WARMUPS" \
+            --output tools/benchmark-results/report.json
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compiler-benchmark-results
+          path: tools/benchmark-results/
+          if-no-files-found: warn
