@@ -36,6 +36,13 @@ def test_check_rejects_missing_native_toolchain(tmp_path):
     assert "hintz-opt" in result.stderr
 
 
+def test_check_rejects_unknown_option():
+    result = subprocess.run([str(ROOT / "scripts/check.sh"), "--not-a-check-option"],
+                            text=True, capture_output=True)
+    assert result.returncode != 0
+    assert "unknown option" in result.stderr
+
+
 def test_web_launcher_uses_checkout_paths_from_another_directory(tmp_path):
     fake_flask = tmp_path / "fake-flask"
     fake_flask.write_text(

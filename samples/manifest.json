@@ -1,0 +1,31 @@
+{
+  "samples": [
+    {"path": "below_freezing.hz", "status": "native", "exit_code": 1, "stdout": "", "stderr": ""},
+    {"path": "comparison_equality.hz", "status": "native", "exit_code": 1, "stdout": "", "stderr": ""},
+    {"path": "comparison_results.hz", "status": "native", "exit_code": 2, "stdout": "", "stderr": ""},
+    {"path": "comparison_signed.hz", "status": "native", "exit_code": 1, "stdout": "", "stderr": ""},
+    {"path": "grade_band.hz", "status": "native", "exit_code": 3, "stdout": "", "stderr": ""},
+    {"path": "if_else.hz", "status": "native", "exit_code": 42, "stdout": "", "stderr": ""},
+    {"path": "if_nested.hz", "status": "native", "exit_code": 9, "stdout": "", "stderr": ""},
+    {"path": "if_without_else.hz", "status": "native", "exit_code": 7, "stdout": "", "stderr": ""},
+    {"path": "logical_short_circuit.hz", "status": "native", "exit_code": 42, "stdout": "", "stderr": ""},
+    {"path": "order_discount.hz", "status": "native", "exit_code": 43, "stdout": "", "stderr": ""},
+    {"path": "scalar_pipeline.hz", "status": "native", "exit_code": 42, "stdout": "", "stderr": ""},
+    {"path": "signed_remainder.hz", "status": "native", "exit_code": 1, "stdout": "", "stderr": ""},
+    {"path": "unary_expressions.hz", "status": "native", "exit_code": 5, "stdout": "", "stderr": ""},
+    {"path": "exampleOfDoWhileInIf.hz", "status": "unsupported", "reason": "do-while is not supported by the native backend; variables are uninitialized"},
+    {"path": "exampleOfElseWithFor.hz", "status": "unsupported", "reason": "for loops and increment are not supported by the native backend"},
+    {"path": "exampleOfForInFor.hz", "status": "unsupported", "reason": "nested for loops and increment are not supported by the native backend"},
+    {"path": "exampleOfForLoop.hz", "status": "unsupported", "reason": "for loops and increment are not supported by the native backend; the accumulator is uninitialized"},
+    {"path": "exampleOfGoto.hz", "status": "unsupported", "reason": "goto and labels are not supported by the native backend"},
+    {"path": "exampleOfIfInFor.hz", "status": "unsupported", "reason": "for loops and increment are not supported by the native backend"},
+    {"path": "exampleOfIfInIf.hz", "status": "unsupported", "reason": "conditions and returned value can use uninitialized variables"},
+    {"path": "exampleOfIfWithFor.hz", "status": "unsupported", "reason": "for loops and increment are not supported by the native backend"},
+    {"path": "exampleOfIncludes.hz", "status": "unsupported", "reason": "floating point and function calls are not supported by the native backend"},
+    {"path": "exampleOfSimpleDoWhile.hz", "status": "unsupported", "reason": "do-while is not supported by the native backend"},
+    {"path": "exampleOfSwitch.hz", "status": "unsupported", "reason": "switch and break are not supported by the native backend"},
+    {"path": "exampleOfWhileInFor.hz", "status": "unsupported", "reason": "for/while loops and increment are not supported by the native backend"},
+    {"path": "exampleOfWhileInIf.hz", "status": "unsupported", "reason": "while is not supported by the native backend; variables are uninitialized and there is no value return"},
+    {"path": "test_sample.hz", "status": "unsupported", "reason": "structs, arrays, floating point and function calls are not supported by the native backend"}
+  ]
+}

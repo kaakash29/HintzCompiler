@@ -4,6 +4,13 @@ set -euo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 fail() { echo "check: $*" >&2; exit 1; }
+sample_options=()
+for arg in "$@"; do
+  case "$arg" in
+    --require-all-samples) sample_options+=(--require-all) ;;
+    *) fail "unknown option: $arg (supported: --require-all-samples)" ;;
+  esac
+done
 export PATH="${REPO_ROOT}/tools:${REPO_ROOT}/.venv/bin:${PATH}"
 export PYTHONPATH="${REPO_ROOT}:${REPO_ROOT}/hintzCompiler"
 export PYTHON_BIN="${REPO_ROOT}/.venv/bin/python"
@@ -65,4 +72,5 @@ if code != 42:
     raise SystemExit(f"Native executable returned {code}; expected 42")
 print("End-to-end native executable returned 42.")
 PY
-printf '\nAll required checks passed. Reports and pipeline artifacts: %s\n' "$results"
+"$PYTHON_BIN" "${REPO_ROOT}/scripts/check_samples.py" --report "$results/samples.json" "${sample_options[@]}"
+printf '\nAll required checks passed; unsupported samples are reported above. Reports and pipeline artifacts: %s\n' "$results"

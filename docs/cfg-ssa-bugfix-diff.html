@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CFG and SSA bug fixes — exact diff</title><style>
+body{font:16px/1.55 system-ui,sans-serif;background:#f3f6fb;color:#17253c;margin:0}main{max-width:1100px;margin:auto;padding:22px 14px}section{background:white;border-radius:12px;padding:18px;margin-bottom:16px}pre{overflow:auto;background:#18243a;color:#edf3ff;padding:16px;border-radius:8px;font:12px/1.5 ui-monospace,monospace;white-space:pre}h1{line-height:1.2}.muted{color:#506079}
+</style></head><body><main><h1>CFG and SSA fixes: exact code diff</h1><section><p>This is the exact staged diff for the bug-fix commit. Lines beginning with <code>-</code> are removed; lines beginning with <code>+</code> are added.</p><p>The changes preserve other graph edges during dead-code removal, record each phi input’s predecessor, keep that metadata current when an incoming node is removed, and restore SSA version stacks between dominator-tree subtrees. Regression tests cover these behaviors. The if/else code generator and samples are separate.</p></section><section><h2>Complete diff</h2><pre>diff --git a/hintzCompiler/src/EditCfg.py b/hintzCompiler/src/EditCfg.py
+index 0d1d1b3..0af2343 100644
+--- a/hintzCompiler/src/EditCfg.py
++++ b/hintzCompiler/src/EditCfg.py
+@@ -2,7 +2,7 @@
+&#32;
+ from hintzCompiler.src.cfg import *
+ from hintzCompiler.src.ir_nodes import *
+-from dataclasses import fields
++from dataclasses import fields, replace
+ class EditCfg:
+&#32;
+     @staticmethod
+@@ -32,11 +32,41 @@ class EditCfg:
+         if nodeToDelete is None:
+             raise RuntimeError("Could not find the node to Delete in the Cfg")
+&#32;
++        # Phi inputs identify incoming edges. When an incoming node is removed,
++        # its incoming edges carry the same value to the successor instead.
++        for cfgNode in cfg.nodes:
++            stmt = cfgNode.stmt
++            if not stmt._ssaIsPhi or not isinstance(stmt, Assignment) or not isinstance(stmt.value, FunctionCall):
++                continue
++            phi = stmt.value
++            new_args = []
++            for arg in phi.args:
++                if isinstance(arg, VarAccess) and arg._ssaIncomingPred is nodeToDelete:
++                    for predecessor in nodeToDelete.predecessors:
++                        incoming = replace(arg, _ssaIncomingPred=predecessor)
++                        incoming._parent = phi
++                        new_args.append(incoming)
++                else:
++                    new_args.append(arg)
++            phi.args = new_args
++
+         for predNode in nodeToDelete.predecessors:
+-            predNode.successors = nodeToDelete.successors
++            rewritten = []
++            for successor in predNode.successors:
++                replacements = nodeToDelete.successors if successor is nodeToDelete else [successor]
++                for replacement in replacements:
++                    if not any(existing is replacement for existing in rewritten):
++                        rewritten.append(replacement)
++            predNode.successors = rewritten
+&#32;
+         for succNode in nodeToDelete.successors:
+-            succNode.predecessors = nodeToDelete.predecessors
++            rewritten = []
++            for predecessor in succNode.predecessors:
++                replacements = nodeToDelete.predecessors if predecessor is nodeToDelete else [predecessor]
++                for replacement in replacements:
++                    if not any(existing is replacement for existing in rewritten):
++                        rewritten.append(replacement)
++            succNode.predecessors = rewritten
+&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;&#32;
+         cfg.nodes.remove(nodeToDelete)
+&#32;
+diff --git a/hintzCompiler/src/ir_nodes.py b/hintzCompiler/src/ir_nodes.py
+index 899e3d5..81d80e3 100644
+--- a/hintzCompiler/src/ir_nodes.py
++++ b/hintzCompiler/src/ir_nodes.py
+@@ -145,6 +145,8 @@ class VarAccess(IRNode):
+     name: str
+     _var: Optional[Variable] = field(default=None, repr=False)
+     _ssaReachingDef : Optional["VarAccess"] = field(default=None, repr=False)
++    # For a phi input, the CFG node whose edge supplies this value.
++    _ssaIncomingPred: Optional["CFGNode"] = field(default=None, repr=False, compare=False, kw_only=True)
+&#32;
+ @dataclass
+ class FieldAccess(IRNode):
+diff --git a/hintzCompiler/src/ssaConverter.py b/hintzCompiler/src/ssaConverter.py
+index 6a98e63..18b5861 100644
+--- a/hintzCompiler/src/ssaConverter.py
++++ b/hintzCompiler/src/ssaConverter.py
+@@ -156,8 +156,10 @@ class SSAConverter():
+             for read in reads:
+                 read.irVarAccessNode._ssaReachingDef = None
+&#32;
+-        #order to giarantee that defs are seen before uses.&#32;
+-        for eachBB in self.dom_fronts.doms.dfs_preorder():
++        # Each dominator-tree child inherits its parent's definitions, but not
++        # those of its siblings. Restore the version stacks after each subtree.
++        def visit(eachBB):
++            pushed = []
+             for instId in eachBB.getLinearStmtOrderInBB(cfg):
+&#32;
+                 #handle reads
+@@ -180,6 +182,7 @@ class SSAConverter():
+                     versionAccess = VarAccess(version.name, version, None)
+                     EditCfg.swapIntoCfg(versionAccess, writeOcc.irVarAccessNode)&#32;
+                     var_stacks.insert(origVar, versionAccess)
++                    pushed.append(origVar)
+&#32;
+             #handle Phis
+             for succBB in eachBB.successors:
+@@ -199,11 +202,18 @@ class SSAConverter():
+                             assert(phiVar is not None)
+                             versionStack = var_stacks.get(phiVar)
+                             if len(versionStack) &gt; 0:
+-                                #we pop the top of the var stack here because a new def is now dominating from the phi
+                                 cloneVersionedAccess = replace(versionStack[-1])
++                                cloneVersionedAccess._ssaIncomingPred = cfg.nodes[eachBB.getLinearStmtOrderInBB(cfg)[-1]]
+                                 phi = bbEntry.stmt.value
+                                 EditCfg.addInputToPhi(cloneVersionedAccess, phi)
+-                                cloneVersionedAccess._ssaReachingDef = versionStack.pop()
++                                cloneVersionedAccess._ssaReachingDef = versionStack[-1]
++
++            for child in self.dom_fronts.doms.domTree.get(eachBB, []):
++                visit(child)
++            for var in reversed(pushed):
++                var_stacks.get(var).pop()
++
++        visit(self.dom_fronts.doms.bblist[0])
+&#32;
+     def collectDefsOfVarV(self, v:Variable, cfg:ControlFlowGraph):
+         collectedDefs = []       #stmts ids&#32;
+diff --git a/hintzCompiler/tests/test_editing.py b/hintzCompiler/tests/test_editing.py
+index 9365eee..2126087 100644
+--- a/hintzCompiler/tests/test_editing.py
++++ b/hintzCompiler/tests/test_editing.py
+@@ -54,6 +54,31 @@ class TestEditingCFG(unittest.TestCase):
+             for predecessor in node.predecessors:
+                 self.assertTrue(any(succ is node for succ in predecessor.successors))
+&#32;
++    def test_dce_keeps_both_if_edges_when_first_branch_statement_is_dead(self):
++        cfg = Driver("""int main() {
++            int x; int dead;
++            if (1) { dead = 3; x = 42; } else { x = 7; }
++            return x;
++        }""").cfgs[0]
++        branch = next(node for node in cfg.nodes if isinstance(node.stmt, If))
++        self.assertEqual(len(branch.successors), 2)
++        for node in cfg.nodes:
++            for successor in node.successors:
++                self.assertTrue(any(pred is node for pred in successor.predecessors))
++            for predecessor in node.predecessors:
++                self.assertTrue(any(succ is node for succ in predecessor.successors))
++
++    def test_dce_updates_phi_predecessor_when_dead_tail_is_removed(self):
++        cfg = Driver("""int main() {
++            int x; int dead;
++            if (1) { x = 42; dead = 3; } else { x = 7; }
++            return x;
++        }""").cfgs[0]
++        join = next(node for node in cfg.nodes if isinstance(node.stmt, IfJoin))
++        phi = next(node.stmt.value for node in cfg.nodes if node.stmt._ssaIsPhi)
++        self.assertEqual({arg._ssaIncomingPred.id for arg in phi.args},
++                         {node.id for node in join.predecessors})
++
+     def test_insert_simple_assignment(self):
+         code = """
+         int main() {
+diff --git a/hintzCompiler/tests/test_to_ssa.py b/hintzCompiler/tests/test_to_ssa.py
+index 2394ff5..2084900 100644
+--- a/hintzCompiler/tests/test_to_ssa.py
++++ b/hintzCompiler/tests/test_to_ssa.py
+@@ -14,6 +14,36 @@ from hintzCompiler.src.dominanceFrontier import DominanceFrontiers
+&#32;
+ class TestToSSA(unittest.TestCase):
+&#32;
++    def test_second_if_branches_read_value_from_first_join(self):
++        cctx = parseAndBuildCompilationContextFromInput("""
++            int main() { int x;
++                if (1) { x = 1; } else { x = 2; }
++                if (0) { x = x + 3; } else { x = x + 4; }
++                return x;
++            }
++        """)
++        bbg = cctx.bbgs[0]
++        SSAConverter(DominanceFrontiers(Dominators(bbg))).doit()
++        cfg = cctx.cfgs[0]
++        reads = [node.stmt.value.left for node in cfg.nodes
++                 if isinstance(node.stmt, Assignment) and isinstance(node.stmt.value, BinaryOp)]
++        self.assertEqual(len(reads), 2)
++        first_definition = reads[0]._ssaReachingDef.rootStmt()
++        self.assertTrue(first_definition._ssaIsPhi)
++        self.assertIs(reads[1]._ssaReachingDef.rootStmt(), first_definition)
++
++    def test_phi_inputs_identify_their_predecessors(self):
++        cctx = parseAndBuildCompilationContextFromInput("""
++            int main() { int x; x = 7; if (1) { x = 42; } return x; }
++        """)
++        bbg = cctx.bbgs[0]
++        SSAConverter(DominanceFrontiers(Dominators(bbg))).doit()
++        cfg = cctx.cfgs[0]
++        phi = next(node.stmt.value for node in cfg.nodes if node.stmt._ssaIsPhi)
++        incoming = {arg._ssaIncomingPred.stmt.__class__.__name__: arg._ssaReachingDef.rootStmt().value.value
++                    for arg in phi.args}
++        self.assertEqual(incoming, {"If": 7, "Assignment": 42})
++
+     def cfgToString(self, cfg:ControlFlowGraph) -&gt; str:
+         with patch('sys.stdout', new_callable=StringIO) as mock_stdout:
+             cfg.dump()
+</pre></section></main></body></html>

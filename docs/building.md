@@ -68,9 +68,11 @@ are `.hintz.mlir`, `.lowered.mlir`, `.llvm.mlir`, `.ll`, and the native executab
 ## Verification
 
 `./scripts/check.sh` rebuilds the dialect, runs the Python suite (including native
-and installed-CLI integration tests), runs the dialect tests, and compiles/runs
-the scalar sample. It checks that all intermediate files exist and the executable
-returns 42. Missing tools, failed tests, or skipped Python tests fail the command.
+and installed-CLI integration tests), runs the dialect tests, verifies the scalar
+pipeline artifacts, and compiles/runs all native-supported samples against their
+expected results. Unsupported samples are explicitly reported; use
+`--require-all-samples` to fail until all samples are native-supported. Missing
+tools, unclassified samples, failed tests, or skipped Python tests fail the command.
 Reports and sample artifacts are stored in ignored `tools/check-results/`.
 
 Clean-clone verification on 2026-09-18: setup and repeated setup succeeded;
